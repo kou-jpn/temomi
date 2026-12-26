@@ -7,10 +7,11 @@
 ## 2026-12-26 確認時点
 
 - WPVibe 接続済み（認証付き読み取り成功）
-- WP Pusher から GitHub の公開リポジトリを接続し、専用子テーマ Temomi 0.1.0 をインストール済み
+- WP Pusher から GitHub の公開リポジトリを接続し、専用子テーマ Temomi をインストール済み
 - WordPress 側のテーマファイルと GitHub のソース内容を確認済み
-- 現在の有効テーマは Twenty Twenty-Five。Temomi の有効化は未実施
-- WP Pusher の Push-to-Deploy は無効。公開表示は変更していない
+- Temomi 0.1.1 が有効。親テーマ Twenty Twenty-Five はインストール済み
+- WP Pusher の Push-to-Deploy は有効。GitHub の 0.1.0 → 0.1.1 の変更が WordPress に自動反映されたことを確認済み
+- 更新後の公開ホームページの HTML を確認済み。店舗用のデザイン・コンテンツは今後制作する
 
 ## 管理対象
 
@@ -22,7 +23,7 @@
 
 ## デプロイ
 
-WP Pusher の Themes 一覧にリポジトリ `kou-jpn/temomi`、ブランチ `main`、サブディレクトリ `wp-content/themes/temomi` が登録済み。変更時は差分を確認してから Update theme で反映する。自動反映を行う場合は、別途 GitHub 認証と Push-to-Deploy の設定、テストが必要。
+WP Pusher の Themes 一覧にリポジトリ `kou-jpn/temomi`、ブランチ `main`、サブディレクトリ `wp-content/themes/temomi` が登録済み。Push-to-Deploy が有効なので、`main` へのコード変更は本番テーマに自動反映される。作業用ブランチでテストし、確認済みの変更だけを `main` に反映する。手動の Update theme も利用可能。
 
 ## 開発・確認
 
@@ -32,4 +33,4 @@ WP Pusher の Themes 一覧にリポジトリ `kou-jpn/temomi`、ブランチ `m
 4. 反映後にサイトと GitHub の差分を確認する。
 5. 問題発生時は親テーマ Twenty Twenty-Five に切り替えるか、既知の安定版を復元する。
 
-GitHub にコミットするだけでは本番サイトは更新されない。管理画面で編集したページ・グローバルスタイルなどのデータベース保存内容も GitHub には自動同期されない。
+テーマのコードは GitHub を正とする。管理画面で編集したページ・グローバルスタイルなどのデータベース保存内容は GitHub には自動同期されない。WPVibeで直接変更する場合は、そのコードを GitHub に反映してから次のデプロイを行う（未登録の変更は上書きされる可能性がある）。
