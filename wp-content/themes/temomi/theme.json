@@ -1,4 +1,64 @@
 {
   "$schema": "https://schemas.wp.org/wp/6.7/theme.json",
-  "version": 3
+  "version": 3,
+  "settings": {
+    "layout": {
+      "contentSize": "840px",
+      "wideSize": "1320px"
+    },
+    "color": {
+      "palette": [
+        {
+          "slug": "espresso",
+          "name": "エスプレッソ",
+          "color": "#2d190f"
+        },
+        {
+          "slug": "gold",
+          "name": "ゴールド",
+          "color": "#c6a05f"
+        },
+        {
+          "slug": "ivory",
+          "name": "アイボリー",
+          "color": "#faf5eb"
+        },
+        {
+          "slug": "ink",
+          "name": "ブラウン",
+          "color": "#322219"
+        }
+      ]
+    },
+    "spacing": {
+      "blockGap": true
+    }
+  },
+  "styles": {
+    "color": {
+      "background": "#faf5eb",
+      "text": "#322219"
+    },
+    "spacing": {
+      "blockGap": "0",
+      "padding": {
+        "top": "0",
+        "right": "0",
+        "bottom": "0",
+        "left": "0"
+      }
+    }
+  },
+  "templateParts": [
+    {
+      "area": "header",
+      "name": "header",
+      "title": "手もみ職人ヘッダー"
+    },
+    {
+      "area": "footer",
+      "name": "footer",
+      "title": "手もみ職人フッター"
+    }
+  ]
 }
