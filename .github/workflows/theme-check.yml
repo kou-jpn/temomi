@@ -1,0 +1,38 @@
+name: Theme checks
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [main, develop]
+permissions:
+  contents: read
+jobs:
+  theme-check:
+    name: theme-check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Validate theme metadata and JSON
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, re
+          theme = Path("wp-content/themes/temomi")
+          css = (theme / "style.css").read_text(encoding="utf-8")
+          for key in ("Theme Name", "Template", "Version", "Text Domain"):
+              assert re.search(r"(?m)^" + re.escape(key) + r":\s*\S+", css), f"Missing {key}"
+          assert re.search(r"(?m)^Template:\s*twentytwentyfive\s*$", css), "Unexpected parent theme"
+          for path in theme.rglob("*.json"):
+              json.loads(path.read_text(encoding="utf-8"))
+          print("Theme metadata and JSON OK")
+          PY
+      - name: PHP syntax check
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v php
+          find wp-content/themes/temomi -name '*.php' -type f -print0 | xargs -0 -r -n1 php -l
