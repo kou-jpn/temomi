@@ -4,9 +4,6 @@
 !/README.md
 !/docs/
 !/docs/**
-!/.github/
-!/.github/workflows/
-!/.github/workflows/*.yml
 !/wp-content/
 /wp-content/*
 !/wp-content/themes/
