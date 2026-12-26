@@ -10,6 +10,8 @@
 !/wp-content/plugins/
 # 実際の独自テーマ・独自プラグインを確認してから、個別ディレクトリの許可規則を追加する
 /wp-content/themes/*
+!/wp-content/themes/temomi/
+!/wp-content/themes/temomi/**
 /wp-content/plugins/*
 # 機密情報・バックアップ等は常に除外
 **/wp-config*.php
