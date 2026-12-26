@@ -1,0 +1,31 @@
+# 初回同期前の安全側のルール：管理対象だけを明示的に許可する
+/*
+!/.gitignore
+!/README.md
+!/docs/
+!/docs/**
+!/wp-content/
+/wp-content/*
+!/wp-content/themes/
+!/wp-content/plugins/
+# 実際の独自テーマ・独自プラグインを確認してから、個別ディレクトリの許可規則を追加する
+/wp-content/themes/*
+/wp-content/plugins/*
+# 機密情報・バックアップ等は常に除外
+**/wp-config*.php
+**/.env
+**/.env.*
+**/auth.json
+**/credentials.json
+**/*.pem
+**/*.key
+**/*.sql
+**/*.sql.gz
+**/*.zip
+**/*.tar.gz
+**/*.log
+**/uploads/
+**/cache/
+**/backups/
+**/node_modules/
+**/.DS_Store
