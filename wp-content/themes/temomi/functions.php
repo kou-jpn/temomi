@@ -175,3 +175,8 @@ add_filter('widget_categories_args', function ($args) {
     if (is_page('temomi-blog')) $args['exclude'] = '1';
     return $args;
 });
+
+/** Keep the common booking link accessible across all public templates. */
+add_action('wp_footer', function () {
+    echo '<a class="tm-web-booking" href="https://online.peakmanager.com/ja/q2x0w1/home">今すぐウェブ予約</a>';
+}, 8);
