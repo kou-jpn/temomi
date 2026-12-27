@@ -185,6 +185,7 @@ add_action('wp_footer', function () {
 add_filter('the_content', function ($html) {
     if (is_admin()) return $html;
     $html = strtr($html, array(
+        '深夜・大型連休等の加算' => '大型連休等の特別料金',
         '22:00〜翌10:00の来店・予約には10％の深夜加算があります。大型連休中は昼間にも加算されます。' => '現在、深夜料金はいただいておりません。大型連休の料金はご予約時にご確認ください。',
         '22時から翌10時までは施術料金に10％の深夜割増があり、' => '現在、深夜料金はいただいておりません。',
         'メイプル錦ビル7階<' => 'メイプル錦ビル7階・総合受付<',
@@ -229,7 +230,7 @@ add_action('wp_footer', function () {
     document.addEventListener('click',function(e){
         const a=e.target.closest('a[href]');
         if(!a)return;
-        const channel=a.protocol==='tel:'?'phone':({
+        const channel=a.matches('.tm-pro-line')?'line_therapist':a.protocol==='tel:'?'phone':({
             'online.peakmanager.com':'web_booking','page.line.me':'line_customer',
             'en-gage.net':'recruit','beauty.hotpepper.jp':'hotpepper','mitsuraku.jp':'epark'
         })[a.hostname];
@@ -241,3 +242,25 @@ add_action('wp_footer', function () {
     </script>
     <?php
 }, 12);
+
+/** Optional separate channel for instructors and students. */
+add_action('admin_init', function () {
+    register_setting('general', 'temomi_pro_line', array('sanitize_callback' => function ($input) {
+        $url = esc_url_raw(trim((string)$input), array('https'));
+        if (!$url) return '';
+        if (in_array(wp_parse_url($url, PHP_URL_HOST), array('line.me','lin.ee','page.line.me'), true)
+            && strpos($url, '978bzwkq') === false) return $url;
+        add_settings_error('temomi_pro_line', 'invalid_line', 'セラピスト専用LINEのURLを指定してください。');
+        return get_option('temomi_pro_line', '');
+    }));
+    add_settings_field('temomi_pro_line', 'セラピスト専用LINE', function () {
+        echo '<input type="url" class="regular-text" name="temomi_pro_line" value="'.esc_attr(get_option('temomi_pro_line','')).'"><p>空欄の場合は非表示。お客様用とは別の友だち追加URLを指定してください。</p>';
+    }, 'general');
+});
+add_filter('the_content', function ($html) {
+    if (!is_admin() && is_page(array('therapist-support','school-seminar','home-thai-massage-lesson','kazu-profile'))) {
+        $url = get_option('temomi_pro_line', '');
+        if ($url) $html .= '<div class="tm-links"><a class="tm-pro-line" href="'.esc_url($url).'">セラピスト専用LINEに登録</a></div>';
+    }
+    return $html;
+}, 22);
