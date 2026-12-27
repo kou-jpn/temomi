@@ -179,7 +179,7 @@ add_filter('widget_categories_args', function ($args) {
 
 /** Keep the common booking link accessible across all public templates. */
 add_action('wp_footer', function () {
-    echo '<a class="tm-web-booking" href="https://online.peakmanager.com/ja/q2x0w1/home">今すぐウェブ予約</a>';
+    echo '<a class="tm-web-booking" href="https://online.peakmanager.com/ja/q2x0w1/home"><span>今すぐ<br>ウェブ予約</span></a>';
 }, 8);
 
 /** Current shop policy, including archived articles. */
