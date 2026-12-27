@@ -229,7 +229,7 @@ add_action('wp_footer', function () {
     ?>
     <script>
     document.addEventListener('click',function(e){
-        const a=e.target.closest('a[href]');
+        const a=e.composedPath().find(node=>node.matches?.('a[href]'));
         if(!a)return;
         const channel=a.matches('.tm-pro-line')?'line_therapist':a.protocol==='tel:'?'phone':({
             'online.peakmanager.com':'web_booking','page.line.me':'line_customer',
@@ -265,3 +265,10 @@ add_filter('the_content', function ($html) {
     }
     return $html;
 }, 22);
+
+/** Run the local questionnaire only on its own page. */
+add_action('wp_enqueue_scripts', function () {
+    if (is_page('course-finder')) {
+        wp_enqueue_script('tm-course-finder', get_stylesheet_directory_uri().'/assets/course-finder.js', array(), '1.0.0', true);
+    }
+});
