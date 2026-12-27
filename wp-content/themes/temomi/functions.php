@@ -163,3 +163,15 @@ add_filter('render_block_core/html', function ($html) {
     if (strpos($html, $slot) === false || !shortcode_exists('gtranslate')) return $html;
     return str_replace($slot, do_shortcode('[gtranslate]'), $html);
 });
+
+/** Render after block formatting so wpautop cannot split card links. */
+add_filter('render_block_core/html', function ($html) {
+    if (strpos($html, 'data-temomi-journal=') === false) return $html;
+    return preg_replace_callback('~<div data-temomi-journal="(home|pro|archive|back)"></div>~', function ($match) {
+        return do_shortcode('[temomi_journal view="' . $match[1] . '"]');
+    }, $html);
+}, 15);
+add_filter('widget_categories_args', function ($args) {
+    if (is_page('temomi-blog')) $args['exclude'] = '1';
+    return $args;
+});
