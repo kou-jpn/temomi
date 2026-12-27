@@ -6,6 +6,7 @@ add_filter('document_title_parts', function ($parts) {
         $parts['title'] = '手もみ職人 錦・栄 本店｜名古屋・栄のタイ古式マッサージ・ボディケア';
         unset($parts['tagline']);
     }
+    if (isset($parts['site']) && $parts['site'] === 'temomi') $parts['site'] = '手もみ職人 錦・栄 本店';
     return $parts;
 });
 
