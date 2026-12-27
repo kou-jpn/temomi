@@ -124,9 +124,6 @@ add_shortcode('temomi_journal', function ($attrs) {
     } else {
         $html .= '<div class="tm-title"><span class="tm-title-line"></span><div class="tm-title-text"><h2>'.$title.'</h2><p class="tm-en">'.($pro ? 'THERAPIST BLOG' : 'CUSTOMER BLOG').'</p></div><span class="tm-title-line"></span></div>';
     }
-    if ($pro && !$archive) {
-        $html .= '<a class="tj-note" href="https://note.com/kazu_ouendan/n/n1a1c80207e9d"><small>公式note ｜ カズ社長　2026.12.25</small><strong>私が「セラピスト応援団長」として発信を始める理由</strong><span>noteで記事を読む ↗</span></a>';
-    }
     $query = $archive ? $GLOBALS['wp_query'] : new WP_Query(array('post_type'=>$type,'post_status'=>'publish','posts_per_page'=>3,'ignore_sticky_posts'=>true,'post__not_in'=>array(1),'no_found_rows'=>true));
     $html .= '<div class="tj-grid">';
     foreach ($query->posts as $item) {
