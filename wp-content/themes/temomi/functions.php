@@ -110,7 +110,7 @@ add_shortcode('temomi_journal', function ($attrs) {
     if ($archive) {
         $html .= '<h1>'.$title.'</h1>';
         if ($pro) {
-            $html .= '<p>施術・接客・学び・働き方に役立つ記事をお届けします。</p><p><a href="https://shoukai-keijiban.com/temomi/kazu-profile/">カズ社長プロフィール</a>　<a href="https://shoukai-keijiban.com/temomi/school-seminar/">スクール・セミナー</a></p>';
+            $html .= '<p>施術・接客・学び・働き方に役立つ記事をお届けします。</p><p><a href="https://temomisyokunin.com/temomi/kazu-profile/">カズ社長プロフィール</a>　<a href="https://temomisyokunin.com/temomi/school-seminar/">スクール・セミナー</a></p>';
         }
         $html .= '<nav class="tm-blog-switch" aria-label="ブログの切り替え"><a href="'.esc_url(home_url('/temomi-blog/')).'">お客様向けブログ</a><a href="'.esc_url(home_url('/therapist-blog/')).'">セラピスト向けブログ</a></nav>';
         $terms = get_terms(array('taxonomy'=>$pro ? 'tmd_therapist_topic' : 'category','hide_empty'=>!$pro,'exclude'=>$pro ? array() : array(1)));
@@ -180,3 +180,87 @@ add_filter('widget_categories_args', function ($args) {
 add_action('wp_footer', function () {
     echo '<a class="tm-web-booking" href="https://online.peakmanager.com/ja/q2x0w1/home">今すぐウェブ予約</a>';
 }, 8);
+
+/** Current shop policy, including archived articles. */
+add_filter('the_content', function ($html) {
+    if (is_admin()) return $html;
+    $html = strtr($html, array(
+        '深夜・大型連休等の加算' => '大型連休等の特別料金',
+        '22:00〜翌10:00の来店・予約には10％の深夜加算があります。大型連休中は昼間にも加算されます。' => '現在、深夜料金はいただいておりません。大型連休の料金はご予約時にご確認ください。',
+        '22時から翌10時までは施術料金に10％の深夜割増があり、' => '現在、深夜料金はいただいておりません。',
+        'メイプル錦ビル7階<' => 'メイプル錦ビル7階・総合受付<',
+        'https://en-gage.net/temomisyokunin_jobs/?utm_source=chatgpt.com' => 'https://en-gage.net/temomisyokunin_jobs/?banner=1',
+        'n1a1c80207e9d?utm_source=chatgpt.com' => 'n1a1c80207e9d',
+    ));
+    if (is_page('kazu-profile')) {
+        $html = str_replace('深谷和彦｜手もみ職人 代表', 'セラピストの成長と幸せを応援します</p><p>株式会社 美来楽心 代表取締役 深谷和彦', $html);
+    }
+    if (is_page('school-seminar')) {
+        $html = str_replace('school-seminar/">スクール・セミナーの関連記事', 'therapist-blog/">セラピスト向けの記事一覧', $html);
+    }
+    if (is_page('temomi-access')) {
+        $html = str_replace(array(home_url('/temomi-faq/'), home_url('/nagoya-sakae-travel-hotel-relaxation/')), array('https://shoukai-keijiban.com/temomi/temomi-faq/', 'https://shoukai-keijiban.com/temomi/nagoya-sakae-travel-hotel-relaxation/'), $html);
+        $html = preg_replace('~https://online\.peakmanager\.com/q2x0w1\?tag=[^"]+~', 'https://online.peakmanager.com/ja/q2x0w1/home', $html);
+    }
+    if (is_page('temomi-recruit')) {
+        // Use the employer's current listings instead of duplicating old pay and benefit terms.
+        $html = preg_replace('~<tr><td>契約形態</td>.*?</tbody>~s', '</tbody>', $html);
+        $html = preg_replace('~<a href="https://temomisyokunin.com/recruit.html">[^<]*</a>~', '', $html);
+    }
+    if (is_page('home-thai-massage-lesson')) {
+        $html = preg_replace('~<a href="[^"]+">受付方法・お問い合わせ先</a>~', 'お電話でのお問い合わせ', $html);
+    }
+    if (is_singular(array('post','tmd_therapist_post')) && is_main_query() && in_the_loop()) {
+        $link = rawurlencode(get_permalink());
+        $html .= '<nav class="tm-links" aria-label="記事を共有"><a href="https://social-plugins.line.me/lineit/share?url='.$link.'">LINEで送る</a><a href="https://www.facebook.com/sharer/sharer.php?u='.$link.'">Facebookで共有</a></nav>';
+    }
+    return $html;
+}, 21);
+
+add_action('wp_head', function () {
+    if (!is_singular() || defined('WPSEO_VERSION') || defined('RANK_MATH_VERSION') || defined('AIOSEO_VERSION')) return;
+    $description = get_post_field('post_excerpt', get_queried_object_id());
+    if ($description) echo '<meta name="description" content="'.esc_attr(wp_strip_all_tags($description)).'">';
+});
+
+/** Count only channel and placement. No analytics requests without a configured tag. */
+add_action('wp_footer', function () {
+    ?>
+    <script>
+    document.addEventListener('click',function(e){
+        const a=e.target.closest('a[href]');
+        if(!a)return;
+        const channel=a.matches('.tm-pro-line')?'line_therapist':a.protocol==='tel:'?'phone':({
+            'online.peakmanager.com':'web_booking','page.line.me':'line_customer',
+            'en-gage.net':'recruit','beauty.hotpepper.jp':'hotpepper','mitsuraku.jp':'epark'
+        })[a.hostname];
+        if(!channel)return;
+        const info={channel:channel,placement:a.matches('.tm-web-booking')?'fixed':a.closest('header')?'header':a.closest('footer')?'footer':'content'};
+        if(typeof window.gtag==='function')window.gtag('event','temomi_click',info);
+        else (window.dataLayer=window.dataLayer||[]).push({event:'temomi_click',...info});
+    });
+    </script>
+    <?php
+}, 12);
+
+/** Optional separate channel for instructors and students. */
+add_action('admin_init', function () {
+    register_setting('general', 'temomi_pro_line', array('sanitize_callback' => function ($input) {
+        $url = esc_url_raw(trim((string)$input), array('https'));
+        if (!$url) return '';
+        if (in_array(wp_parse_url($url, PHP_URL_HOST), array('line.me','lin.ee','page.line.me'), true)
+            && strpos($url, '978bzwkq') === false) return $url;
+        add_settings_error('temomi_pro_line', 'invalid_line', 'セラピスト専用LINEのURLを指定してください。');
+        return get_option('temomi_pro_line', '');
+    }));
+    add_settings_field('temomi_pro_line', 'セラピスト専用LINE', function () {
+        echo '<input type="url" class="regular-text" name="temomi_pro_line" value="'.esc_attr(get_option('temomi_pro_line','')).'"><p>空欄の場合は非表示。お客様用とは別の友だち追加URLを指定してください。</p>';
+    }, 'general');
+});
+add_filter('the_content', function ($html) {
+    if (!is_admin() && is_page(array('therapist-support','school-seminar','home-thai-massage-lesson','kazu-profile'))) {
+        $url = get_option('temomi_pro_line', '');
+        if ($url) $html .= '<div class="tm-links"><a class="tm-pro-line" href="'.esc_url($url).'">セラピスト専用LINEに登録</a></div>';
+    }
+    return $html;
+}, 22);
