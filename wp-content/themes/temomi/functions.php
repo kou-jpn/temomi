@@ -15,11 +15,12 @@ add_filter('document_title_parts', function ($parts) {
  * The page content itself remains editable in the WordPress block editor.
  */
 add_filter('the_content', function ($content) {
-    if (is_admin() || !is_page(array('temomi-staff', 'temomi-menu', 'temomi-thai', 'temomi-body', 'temomi-oil', 'temomi-foot', 'temomi-head'))) {
+    if (is_admin() || !is_singular(array('post','tmd_therapist_post')) && !is_page(array('temomi-staff', 'temomi-menu', 'temomi-thai', 'temomi-body', 'temomi-oil', 'temomi-foot', 'temomi-head'))) {
         return $content;
     }
     $old_site = 'https://shoukai-keijiban.com/temomi/';
     $fallback = array(
+        'home-thai-massage-lesson' => $old_site . 'home-thai-massage-lesson/',
         'course-finder' => $old_site . 'course-finder/',
         'temomi-faq' => $old_site . 'temomi-faq/',
         'thai-massage-first-visit-nagoya-sakae' => $old_site . 'thai-massage-first-visit-nagoya-sakae/',
@@ -40,3 +41,125 @@ add_filter('the_content', function ($content) {
     }
     return strtr($content, $replacements);
 }, 20);
+
+/** Separate customer and therapist articles. */
+add_action('init', function () {
+    register_post_type('tmd_therapist_post', array(
+        'labels' => array('name' => 'セラピスト向けブログ', 'add_new_item' => 'セラピスト向け記事を追加', 'singular_name' => 'セラピスト向け記事'),
+        'public' => true, 'show_in_rest' => true, 'has_archive' => 'therapist-blog',
+        'rewrite' => array('slug' => 'therapist-blog', 'with_front' => false),
+        'supports' => array('title', 'editor', 'thumbnail', 'excerpt', 'revisions'),
+        'menu_icon' => 'dashicons-welcome-write-blog',
+    ));
+});
+
+
+add_filter('render_block_core/post-featured-image', function ($html, $parsed, $block) {
+    if ($html !== '' || empty($block->context['postId'])) { return $html; }
+    $id = (int) $block->context['postId'];
+    $url = get_post_meta($id, '_temomi_remote_featured_url', true);
+    if (!$url) { return $html; }
+    $img = '<img loading="lazy" src="' . esc_url($url) . '" alt="' . esc_attr(get_post_meta($id, '_temomi_remote_featured_alt', true)) . '">';
+    if (!empty($parsed['attrs']['isLink'])) { $img = '<a href="' . esc_url(get_permalink($id)) . '">' . $img . '</a>'; }
+    return '<figure class="wp-block-post-featured-image">' . $img . '</figure>';
+}, 10, 3);
+
+add_action('init', function () {
+    register_taxonomy('tmd_therapist_topic', 'tmd_therapist_post', array(
+        'label'=>'セラピスト向けカテゴリー', 'public'=>true, 'hierarchical'=>true,
+        'show_in_rest'=>true, 'show_admin_column'=>true,
+        'rewrite'=>array('slug'=>'therapist-topic','with_front'=>false),
+    ));
+}, 11);
+add_action('init', function () {
+    if (get_option('temomi_blog_routes') !== '1') {
+        flush_rewrite_rules(false);
+        update_option('temomi_blog_routes', '1', false);
+    }
+}, 99);
+add_action('init', function () {
+    $posts = get_post_type_object('post');
+    if ($posts) {
+        $posts->labels->menu_name = 'お客様向けブログ';
+        $posts->labels->all_items = 'お客様向け記事一覧';
+    }
+}, 15);
+add_filter('query_loop_block_query_vars', function ($args) {
+    if (is_page('temomi-blog')) {
+        $args['post__not_in'] = array_merge($args['post__not_in'] ?? array(), array(1));
+    }
+    return $args;
+});
+add_action('pre_get_posts', function ($q) {
+    if (!is_admin() && $q->is_main_query() && $q->is_category()) {
+        $q->set('post__not_in',array(1));
+    }
+});
+add_shortcode('temomi_journal', function ($attrs) {
+    $view = shortcode_atts(array('view'=>'home'), $attrs)['view'];
+    $home = $view === 'home';
+    $pro = $view === 'pro' || (!$home && (is_tax('tmd_therapist_topic') || is_post_type_archive('tmd_therapist_post') || is_singular('tmd_therapist_post')));
+    $type = $pro ? 'tmd_therapist_post' : 'post';
+    $title = $pro ? 'セラピスト向けブログ' : 'お客様向けブログ';
+    $all = home_url($pro ? '/therapist-blog/' : '/temomi-blog/');
+    if ($view === 'back') {
+        return '<p class="tj-back"><a href="'.esc_url($all).'">‹ '.$title.'一覧</a></p>';
+    }
+    $archive = $view === 'archive';
+    $html = '<section class="tj-feed'.($pro ? ' tj-pro' : '').'">';
+    if ($archive) {
+        $html .= '<h1>'.$title.'</h1>';
+        if ($pro) {
+            $html .= '<p>施術・接客・学び・働き方に役立つ記事をお届けします。</p><p><a href="https://shoukai-keijiban.com/temomi/kazu-profile/">カズ社長プロフィール</a>　<a href="https://shoukai-keijiban.com/temomi/school-seminar/">スクール・セミナー</a></p>';
+        }
+        $html .= '<nav class="tm-blog-switch" aria-label="ブログの切り替え"><a href="'.esc_url(home_url('/temomi-blog/')).'">お客様向けブログ</a><a href="'.esc_url(home_url('/therapist-blog/')).'">セラピスト向けブログ</a></nav>';
+        $terms = get_terms(array('taxonomy'=>$pro ? 'tmd_therapist_topic' : 'category','hide_empty'=>!$pro,'exclude'=>$pro ? array() : array(1)));
+        $html .= '<nav class="tj-topics" aria-label="記事カテゴリー"><a href="'.esc_url($all).'">すべて</a>';
+        if (!is_wp_error($terms)) foreach ($terms as $term) {
+            $link = get_term_link($term);
+            if (!is_wp_error($link)) $html .= '<a '.(get_queried_object_id()===$term->term_id ? 'aria-current="page" ' : '').'href="'.esc_url($link).'">'.esc_html($term->name).'</a>';
+        }
+        $html .= '</nav>';
+    } else {
+        $html .= '<div class="tm-title"><span class="tm-title-line"></span><div class="tm-title-text"><h2>'.$title.'</h2><p class="tm-en">'.($pro ? 'THERAPIST BLOG' : 'CUSTOMER BLOG').'</p></div><span class="tm-title-line"></span></div>';
+    }
+    if ($pro && !$archive) {
+        $html .= '<a class="tj-note" href="https://note.com/kazu_ouendan/n/n1a1c80207e9d"><small>公式note ｜ カズ社長　2026.12.25</small><strong>私が「セラピスト応援団長」として発信を始める理由</strong><span>noteで記事を読む ↗</span></a>';
+    }
+    $query = $archive ? $GLOBALS['wp_query'] : new WP_Query(array('post_type'=>$type,'post_status'=>'publish','posts_per_page'=>3,'ignore_sticky_posts'=>true,'post__not_in'=>array(1),'no_found_rows'=>true));
+    $html .= '<div class="tj-grid">';
+    foreach ($query->posts as $item) {
+        if ($item->post_type !== $type || $item->post_status !== 'publish') continue;
+        $src = get_the_post_thumbnail_url($item, 'medium_large') ?: get_post_meta($item->ID,'_temomi_remote_featured_url',true);
+        if (!$src) $src = get_stylesheet_directory_uri().'/assets/hero.webp';
+        $html .= '<a class="tj-card" href="'.esc_url(get_permalink($item)).'"><img loading="lazy" alt="" src="'.esc_url($src).'"><div><time datetime="'.esc_attr(get_the_date('c',$item)).'">'.esc_html(get_the_date('Y.m.d',$item)).'</time><h3>'.esc_html(get_the_title($item)).'</h3>';
+        if ($archive) $html .= '<p>'.esc_html(wp_trim_words(wp_strip_all_tags(get_the_excerpt($item)),65,'…')).'</p>';
+        $html .= '</div></a>';
+    }
+    $html .= '</div>';
+    if ($archive) {
+        if (!$query->post_count) $html .= '<p>このカテゴリーの記事はまだありません。</p>';
+        $html .= get_the_posts_pagination(array('prev_text'=>'前へ','next_text'=>'次へ'));
+    } else {
+        $html .= '<div class="tm-center"><a class="tm-btn tm-light" href="'.esc_url($all).'">'.$title.'一覧　›</a></div>';
+    }
+    return $html.'</section>';
+});
+
+/** Import the previous site's language choices once, leaving settings editable. */
+add_action('init', function () {
+    if (get_option('temomi_languages_imported')) return;
+    $config = get_option('GTranslate');
+    if (!is_array($config)) return;
+    $config['incl_langs'] = $config['fincl_langs'] = array('ja','en','zh-CN','zh-TW','vi');
+    $config['widget_look'] = 'dropdown';
+    $config['native_language_names'] = 1;
+    $config['select_language_label'] = 'Language';
+    update_option('GTranslate', $config);
+    if (get_option('GTranslate') == $config) update_option('temomi_languages_imported', 1, false);
+}, 1);
+add_filter('render_block_core/html', function ($html) {
+    $slot = '<div class="gtranslate_wrapper"></div>';
+    if (strpos($html, $slot) === false || !shortcode_exists('gtranslate')) return $html;
+    return str_replace($slot, do_shortcode('[gtranslate]'), $html);
+});
